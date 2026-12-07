@@ -4,7 +4,6 @@ import android.animation.ValueAnimator;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
-import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
@@ -60,7 +59,6 @@ public final class GboardLegacyGlowRuntime {
         private final WeakReference<View> host;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path wave = new Path();
-        private final Matrix matrix = new Matrix();
         private final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
         private final float density;
         private LinearGradient gradient;
@@ -108,14 +106,19 @@ public final class GboardLegacyGlowRuntime {
             if (gradient == null || shaderWidth != width) {
                 shaderWidth = width;
                 gradient = new LinearGradient(0, 0, width, 0,
-                        new int[]{0xff4285f4, 0xffa142f4, 0xffea4335, 0xfffbbc04,
-                                0xff34a853, 0xff24c1e0, 0xff4285f4}, null, Shader.TileMode.REPEAT);
+                        // PixelBoard 1.4.0 / Gboard 18.8.3 fmb.n and fmb.o.
+                        // The stock LUT is fixed across the width; only its mask moves.
+                        new int[]{0xff3186ff, 0xff9378ff, 0xfff96bd6, 0xfffc413f,
+                                0xfffc413f, 0xffff6b2b, 0xfffec700, 0xffffdb0f,
+                                0xff88de42, 0xff0ebc5f, 0xff0ebc5f, 0xff00a9bb,
+                                0xff3c90ff, 0xff3186ff},
+                        new float[]{.20f, .26f, .29f, .33f, .39f, .44f, .49f,
+                                .57f, .61f, .67f, .74f, .78f, .82f, .90f},
+                        Shader.TileMode.CLAMP);
             }
-            matrix.setTranslate(phase * width, 0);
-            gradient.setLocalMatrix(matrix);
             paint.setShader(gradient);
             // Draw a feathered wave along the lower edge; leave labels and buttons readable.
-            float amplitude = Math.min(height * .36f, (5f + 12f * level) * density);
+            float amplitude = Math.min(height * .36f, (2.4f + 32f * level) * density);
             for (int layer = 0; layer < 6; layer++) {
                 float scale = 1f - layer * .12f;
                 wave.reset();
