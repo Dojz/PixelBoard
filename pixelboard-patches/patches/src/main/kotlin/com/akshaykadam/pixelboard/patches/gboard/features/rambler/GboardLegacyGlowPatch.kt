@@ -39,11 +39,19 @@ internal val gboardLegacyGlowPatch = bytecodePatch(
         for ((name, call, afterBind) in hooks) {
             val method = findMutableMethodOrNull(GboardMethodTarget(owner, name, emptyList(), "V"))
                 ?: error("Missing 18.8.3 Rambler lifecycle method $name")
+            // Keep concrete IDs at emission sites so the compiled ABI audit can trace them.
+            val runtimeInvoke = when (call) {
+                RuntimeCallId.LEGACY_GLOW_START ->
+                    RuntimeCallEmitter.invoke(RuntimeCallId.LEGACY_GLOW_START, "v0")
+                RuntimeCallId.LEGACY_GLOW_STOP ->
+                    RuntimeCallEmitter.invoke(RuntimeCallId.LEGACY_GLOW_STOP, "v0")
+                else -> error("Unexpected glow lifecycle call: $call")
+            }
             val helper = "pixelboardLegacyGlow" + call.name
             type.addHelperMethodIfMissing(helper, emptyList(), "V", AccessFlags.PUBLIC.value, 2,
                 """
                     iget-object v0, p0, $owner->d:Landroid/view/View;
-                    ${RuntimeCallEmitter.invoke(call, "v0")}
+                    ${runtimeInvoke}
                     return-void
                 """.trimIndent())
             val invoke = "invoke-virtual/range {p0 .. p0}, $owner->$helper()V"
