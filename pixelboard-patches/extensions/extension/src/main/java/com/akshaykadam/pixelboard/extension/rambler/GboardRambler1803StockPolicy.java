@@ -103,13 +103,12 @@ public final class GboardRambler1803StockPolicy {
                     ? Long.valueOf(Long.MAX_VALUE)
                     : originalResult;
         }
-        // The AL toolbar replaces Gboard's stock collapse path: with it off, the Rambler
-        // header shows the minimize key and the floating voice toolbar keeps the session.
+        // Use Gboard's native AL toolbar route instead of forcing the legacy collapse layout.
         if (ENABLE_RAMBLER_AL_TOOLBAR_FLAG.equals(flagName)) {
             return originalResult instanceof Boolean
                             && GboardRambler1803OfficialSelectionRuntime
                                     .shouldEnableAgenticDictation()
-                    ? Boolean.FALSE
+                    ? Boolean.TRUE
                     : originalResult;
         }
         if (AGENTIC_FEATURE_FLAGS.contains(flagName)) {

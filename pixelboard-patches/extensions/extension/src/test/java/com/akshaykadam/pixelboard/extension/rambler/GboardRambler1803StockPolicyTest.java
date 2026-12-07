@@ -121,12 +121,12 @@ public final class GboardRambler1803StockPolicyTest {
     }
 
     @Test
-    public void alToolbarIsForcedOffOnlyWhileRamblerIsSelected() {
+    public void alToolbarUsesNativeRouteWhileRamblerIsSelected() {
         GboardRambler1803OfficialSelectionRuntime.updateOfficialSelection(true);
-        Assert.assertSame(Boolean.FALSE,
+        Assert.assertSame(Boolean.TRUE,
                 GboardRambler1803StockPolicy.maybeForceStockRouteValue(
                         GboardRambler1803StockPolicy.ENABLE_RAMBLER_AL_TOOLBAR_FLAG,
-                        Boolean.TRUE));
+                        Boolean.FALSE));
         Integer wrongType = Integer.valueOf(1);
         Assert.assertSame(wrongType,
                 GboardRambler1803StockPolicy.maybeForceStockRouteValue(
