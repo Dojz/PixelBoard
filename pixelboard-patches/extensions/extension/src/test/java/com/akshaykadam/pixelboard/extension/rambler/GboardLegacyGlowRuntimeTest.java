@@ -63,6 +63,23 @@ public class GboardLegacyGlowRuntimeTest {
     }
 
     @Test @Config(sdk = 30) @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void usesStockBlueRedGreenGradientPositions() {
+        View view = new View(RuntimeEnvironment.getApplication());
+        GboardLegacyGlowRuntime.Glow glow = new GboardLegacyGlowRuntime.Glow(view);
+        glow.setBounds(0, 0, 1000, 80);
+        Bitmap bitmap = Bitmap.createBitmap(1000, 80, Bitmap.Config.ARGB_8888);
+        glow.draw(new Canvas(bitmap));
+        int blue = bitmap.getPixel(100, 79);
+        int red = bitmap.getPixel(350, 79);
+        int green = bitmap.getPixel(750, 79);
+        assertTrue(Color.alpha(blue) > 0 && Color.blue(blue) > Color.red(blue));
+        assertTrue(Color.alpha(red) > 0 && Color.red(red) > Color.green(red) * 2);
+        assertTrue(Color.alpha(green) > 0 && Color.green(green) > Color.red(green) * 2);
+        glow.dispose();
+        bitmap.recycle();
+    }
+
+    @Test @Config(sdk = 30) @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void drawsColoredPixelsAndLeavesTextAreaClear() {
         View view = new View(RuntimeEnvironment.getApplication());
         GboardLegacyGlowRuntime.Glow glow = new GboardLegacyGlowRuntime.Glow(view);
