@@ -29,7 +29,7 @@ final class GboardStockGlowConfig {
                     new Class<?>[]{Context.class,int.class},context,2130969024);
             int paletteSize=4;
             if (action) {
-                seed=context.getColor(17170494);
+                seed=android.os.Build.VERSION.SDK_INT >= 31 ? context.getColor(17170494) : color;
                 Class<?> rrp=loader.loadClass("rrp");
                 Object theme=call(rrp,"r",null,new Class<?>[]{Context.class},context);
                 boolean dynamic=(Boolean)call(rrp,"z",theme,new Class<?>[]{Context.class},context);
@@ -42,6 +42,7 @@ final class GboardStockGlowConfig {
                 }
                 paletteSize=1;
             }
+            if ((seed >>> 24) != 0) color=seed;
             int[] palette=(int[])call(loader.loadClass("owe"),"a",null,
                     new Class<?>[]{int.class,Context.class,int.class},seed,context,paletteSize);
             if (palette.length>1) color=palette[1];

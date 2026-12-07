@@ -81,9 +81,11 @@ public final class GboardLegacyGlowRuntime {
         private int opacity = 255;
         private boolean disposed;
 
-        Glow(View view) {
+        Glow(View view) { this(view, new GboardStockGlowConfig(view)); }
+
+        Glow(View view, GboardStockGlowConfig settings) {
             host = new WeakReference<>(view);
-            config = new GboardStockGlowConfig(view);
+            config = settings;
             gradientMix = gradientTarget = config.gradient ? 1 : 0;
             density = view.getResources().getDisplayMetrics().density;
             animator.setDuration(2800);

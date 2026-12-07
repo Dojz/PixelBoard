@@ -85,6 +85,35 @@ public class GboardLegacyGlowRuntimeTest {
         glow.dispose();
     }
 
+
+    @Test @Config(sdk = 30) @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void audioFadesInitialGradientToThemeColorIn300ms() {
+        View view=new View(RuntimeEnvironment.getApplication());
+        GboardStockGlowConfig settings=new GboardStockGlowConfig(view);
+        settings.gradient=true;
+        settings.color=0xff669df6;
+        GboardLegacyGlowRuntime.Glow glow=new GboardLegacyGlowRuntime.Glow(view,settings);
+        glow.setBounds(0,0,400,80);
+        Bitmap bitmap=Bitmap.createBitmap(400,80,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(bitmap);
+        glow.draw(canvas);
+        int initial=bitmap.getPixel(140,79);
+        assertTrue(Color.red(initial)>Color.blue(initial));
+        glow.fadeGradient(0);
+        long start=android.os.SystemClock.uptimeMillis();
+        glow.tick(start+150);
+        bitmap.eraseColor(Color.TRANSPARENT);
+        glow.draw(canvas);
+        int middle=bitmap.getPixel(140,79);
+        glow.tick(start+300);
+        bitmap.eraseColor(Color.TRANSPARENT);
+        glow.draw(canvas);
+        int end=bitmap.getPixel(140,79);
+        assertTrue(Color.blue(end)>Color.red(end));
+        assertTrue(Color.red(middle)<Color.red(initial) && Color.red(middle)>Color.red(end));
+        glow.dispose();
+    }
+
     @Test public void stockMaskMovesWithTimeAndRespondsToLevel() {
         float idle=GboardStockGlowMath.alpha(180,48,400,80,1,0,0,0,.27f);
         float loud=GboardStockGlowMath.alpha(180,48,400,80,1,1,0,0,.27f);
