@@ -49,6 +49,7 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     RAMBLER_VOICE_SCRIPT_BUILD_USER_PREFERENCES("Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerVoiceScriptRuntime;->buildIndicUserPreferences(Landroid/content/Context;Ljava/lang/Object;Ljava/util/List;)Ljava/util/List;"),
     RAMBLER_VOICE_SCRIPT_QUALIFY_S3_PRIMARY("Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerVoiceScriptRuntime;->qualifyS3PrimaryLanguageTag(Ljava/lang/Object;Z)Ljava/lang/Object;"),
     LEGACY_GLOW_START("Lcom/akshaykadam/pixelboard/extension/rambler/GboardLegacyGlowRuntime;->start(Landroid/view/View;)V"),
+    LEGACY_GLOW_PROCESSING("Lcom/akshaykadam/pixelboard/extension/rambler/GboardLegacyGlowRuntime;->processing(Landroid/view/View;)V"),
     LEGACY_GLOW_STOP("Lcom/akshaykadam/pixelboard/extension/rambler/GboardLegacyGlowRuntime;->stop(Landroid/view/View;)V"),
     LEGACY_GLOW_LEVEL("Lcom/akshaykadam/pixelboard/extension/rambler/GboardLegacyGlowRuntime;->level(Landroid/view/View;I)V"),
     RAMBLER_MINIMIZE_KEY_RUNTIME_PLACE_MINIMIZE_KEY("Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerMinimizeKeyRuntime;->placeMinimizeKey()I"),

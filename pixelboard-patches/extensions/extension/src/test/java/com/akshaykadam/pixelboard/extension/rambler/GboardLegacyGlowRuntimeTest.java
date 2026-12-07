@@ -62,38 +62,47 @@ public class GboardLegacyGlowRuntimeTest {
         assertSame(background, view.getBackground());
     }
 
-    @Test @Config(sdk = 30) @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void usesStockBlueRedGreenGradientPositions() {
-        View view = new View(RuntimeEnvironment.getApplication());
-        GboardLegacyGlowRuntime.Glow glow = new GboardLegacyGlowRuntime.Glow(view);
-        glow.setBounds(0, 0, 1000, 80);
-        Bitmap bitmap = Bitmap.createBitmap(1000, 80, Bitmap.Config.ARGB_8888);
-        glow.draw(new Canvas(bitmap));
-        int blue = bitmap.getPixel(100, 79);
-        int red = bitmap.getPixel(350, 79);
-        int green = bitmap.getPixel(750, 79);
-        assertTrue(Color.alpha(blue) > 0 && Color.blue(blue) > Color.red(blue));
-        assertTrue(Color.alpha(red) > 0 && Color.red(red) > Color.green(red) * 2);
-        assertTrue(Color.alpha(green) > 0 && Color.green(green) > Color.red(green) * 2);
-        glow.dispose();
-        bitmap.recycle();
-    }
 
     @Test @Config(sdk = 30) @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void drawsColoredPixelsAndLeavesTextAreaClear() {
+    public void speakingUsesOneThemeColorAndSoftMask() {
         View view = new View(RuntimeEnvironment.getApplication());
         GboardLegacyGlowRuntime.Glow glow = new GboardLegacyGlowRuntime.Glow(view);
-        glow.setBounds(0, 0, 400, 80);
-        Bitmap bitmap = Bitmap.createBitmap(400, 80, Bitmap.Config.ARGB_8888);
+        glow.setBounds(0,0,400,80);
+        glow.fadeGradient(0);
+        glow.tick(100000);
+        Bitmap bitmap=Bitmap.createBitmap(400,80,Bitmap.Config.ARGB_8888);
         glow.draw(new Canvas(bitmap));
-        assertEquals(0, Color.alpha(bitmap.getPixel(200, 2)));
-        int colored = 0;
-        for (int x = 20; x < 380; x++) {
-            int pixel = bitmap.getPixel(x, 79);
-            if (Color.alpha(pixel) > 0 && (Color.red(pixel) != Color.green(pixel)
-                    || Color.green(pixel) != Color.blue(pixel))) colored++;
+        int bottom=bitmap.getPixel(200,79), top=bitmap.getPixel(200,2);
+        assertTrue(Color.alpha(bottom)>100);
+        assertTrue(Color.alpha(top)<Color.alpha(bottom)/10);
+        // Alpha can vary, but the RGB hue must not sweep blue/red/green across the header.
+        for (int x=30;x<370;x+=40) {
+            int p=bitmap.getPixel(x,79);
+            assertTrue(Math.abs(Color.red(p)-Color.red(bottom))<=3);
+            assertTrue(Math.abs(Color.green(p)-Color.green(bottom))<=3);
+            assertTrue(Math.abs(Color.blue(p)-Color.blue(bottom))<=3);
         }
-        assertTrue("Expected a visible multicolor strip", colored > 200);
         glow.dispose();
+    }
+
+    @Test public void stockMaskMovesWithTimeAndRespondsToLevel() {
+        float idle=GboardStockGlowMath.alpha(180,48,400,80,1,0,0,0,.27f);
+        float loud=GboardStockGlowMath.alpha(180,48,400,80,1,1,0,0,.27f);
+        float moved=GboardStockGlowMath.alpha(180,48,400,80,1,0,-.42f,1.9f,.27f);
+        assertTrue(loud>idle);
+        assertTrue(Math.abs(moved-idle)>.00001f);
+        for (int y=0;y<80;y++) {
+            float a=GboardStockGlowMath.alpha(100,y,400,80,1,.7f,-1,2,.27f);
+            assertTrue(Float.isFinite(a) && a>=0 && a<=1);
+        }
+    }
+
+    @Test public void processingAndStopReleaseTheSameOverlay() {
+        View view=new View(RuntimeEnvironment.getApplication());
+        GboardLegacyGlowRuntime.processing(view);
+        assertTrue(GboardLegacyGlowRuntime.activeForTests(view));
+        GboardLegacyGlowRuntime.level(view,100);
+        GboardLegacyGlowRuntime.stop(view);
+        assertFalse(GboardLegacyGlowRuntime.activeForTests(view));
     }
 }

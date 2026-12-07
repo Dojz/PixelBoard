@@ -3,11 +3,10 @@ package com.akshaykadam.pixelboard.extension.rambler;
 import android.animation.ValueAnimator;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
-import android.graphics.LinearGradient;
+import android.graphics.Bitmap;
 import android.graphics.Paint;
-import android.graphics.Path;
+import android.os.SystemClock;
 import android.graphics.PixelFormat;
-import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.View;
@@ -16,7 +15,7 @@ import android.view.animation.LinearInterpolator;
 import java.lang.ref.WeakReference;
 import java.util.WeakHashMap;
 
-/** Canvas fallback for Rambler's API-33 RuntimeShader. Never changes the stock background. */
+/** Sampled software port of the stock primary glow shader, for API 29-32. */
 public final class GboardLegacyGlowRuntime {
     private static final WeakHashMap<View, Glow> ACTIVE = new WeakHashMap<>();
     private GboardLegacyGlowRuntime() {}
@@ -35,12 +34,23 @@ public final class GboardLegacyGlowRuntime {
 
     public static void level(View view, int level) {
         if (Build.VERSION.SDK_INT < 29 || Build.VERSION.SDK_INT >= 33 || view == null) return;
-        start(view);
+        if (!ACTIVE.containsKey(view)) start(view);
         Glow glow = ACTIVE.get(view);
         if (glow != null) {
-            glow.level = Math.max(0, Math.min(100, level)) / 100f;
+            if (glow.processing) return;
+            glow.targetLevel = level < glow.config.threshold ? 0 : Math.max(0, Math.min(100, level)) / 100f;
+            glow.fadeGradient(0);
             glow.invalidateSelf();
         }
+    }
+
+    public static void processing(View view) {
+        if (Build.VERSION.SDK_INT < 29 || Build.VERSION.SDK_INT >= 33 || view == null) return;
+        start(view);
+        Glow glow = ACTIVE.get(view);
+        glow.processing = true;
+        glow.targetLevel = -.1f;
+        glow.fadeGradient(glow.config.gradient ? 1 : 0);
     }
 
     public static void stop(View view) {
@@ -58,18 +68,23 @@ public final class GboardLegacyGlowRuntime {
             ViewTreeObserver.OnPreDrawListener {
         private final WeakReference<View> host;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path wave = new Path();
+        private final GboardStockGlowConfig config;
         private final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
         private final float density;
-        private LinearGradient gradient;
-        private int shaderWidth;
-        private float phase;
-        private float level;
+        private Bitmap bitmap;
+        private int[] pixels;
+        private float level, targetLevel, moveX, moveZ;
+        private float gradientMix, gradientFrom, gradientTarget;
+        private long gradientStart, lastFrame;
+        private boolean dirty = true;
+        private boolean processing;
         private int opacity = 255;
         private boolean disposed;
 
         Glow(View view) {
             host = new WeakReference<>(view);
+            config = new GboardStockGlowConfig(view);
+            gradientMix = gradientTarget = config.gradient ? 1 : 0;
             density = view.getResources().getDisplayMetrics().density;
             animator.setDuration(2800);
             animator.setRepeatCount(ValueAnimator.INFINITE);
@@ -80,8 +95,11 @@ public final class GboardLegacyGlowRuntime {
                     animator.cancel();
                     return;
                 }
-                phase = (float) value.getAnimatedValue();
-                invalidateSelf();
+                long now = SystemClock.uptimeMillis();
+                if (now-lastFrame >= 33) {
+                    tick(now);
+                    invalidateSelf();
+                }
             });
         }
 
@@ -90,6 +108,7 @@ public final class GboardLegacyGlowRuntime {
             if (disposed || v == null) return true;
             if (getBounds().width() != v.getWidth() || getBounds().height() != v.getHeight()) {
                 setBounds(0, 0, v.getWidth(), v.getHeight());
+                dirty = true;
             }
             boolean visible = v.isAttachedToWindow() && v.isShown();
             if (visible && ValueAnimator.areAnimatorsEnabled() && !animator.isStarted()) {
@@ -100,39 +119,53 @@ public final class GboardLegacyGlowRuntime {
             return true;
         }
 
+        void fadeGradient(float target) {
+            if (gradientTarget == target) return;
+            gradientFrom = gradientMix;
+            gradientTarget = target;
+            gradientStart = SystemClock.uptimeMillis();
+        }
+
+        void tick(long now) {
+            dirty = true;
+            float dt = lastFrame == 0 ? 0 : Math.min(100, Math.max(0, now-lastFrame));
+            lastFrame = now;
+            level += Math.signum(targetLevel-level)*Math.min(Math.abs(targetLevel-level),.005f*dt);
+            moveX += -.21f*dt/1000;
+            moveZ += (9*level+1)*.95f*config.speed*dt/1000;
+            float t = Math.min(1,Math.max(0,(now-gradientStart)/300f));
+            // ValueAnimator's default AccelerateDecelerateInterpolator.
+            t = .5f-.5f*(float)Math.cos(Math.PI*t);
+            gradientMix = gradientFrom+(gradientTarget-gradientFrom)*t;
+        }
+
         @Override public void draw(Canvas canvas) {
-            int width = getBounds().width(), height = getBounds().height();
-            if (disposed || width <= 0 || height <= 0) return;
-            if (gradient == null || shaderWidth != width) {
-                shaderWidth = width;
-                gradient = new LinearGradient(0, 0, width, 0,
-                        // PixelBoard 1.4.0 / Gboard 18.8.3 fmb.n and fmb.o.
-                        // The stock LUT is fixed across the width; only its mask moves.
-                        new int[]{0xff3186ff, 0xff9378ff, 0xfff96bd6, 0xfffc413f,
-                                0xfffc413f, 0xffff6b2b, 0xfffec700, 0xffffdb0f,
-                                0xff88de42, 0xff0ebc5f, 0xff0ebc5f, 0xff00a9bb,
-                                0xff3c90ff, 0xff3186ff},
-                        new float[]{.20f, .26f, .29f, .33f, .39f, .44f, .49f,
-                                .57f, .61f, .67f, .74f, .78f, .82f, .90f},
-                        Shader.TileMode.CLAMP);
+            int width=getBounds().width(), height=getBounds().height();
+            if (disposed || width<=0 || height<=0) return;
+            int w=Math.min(width,192), h=Math.min(height,48);
+            if (bitmap==null || bitmap.getWidth()!=w || bitmap.getHeight()!=h) {
+                bitmap=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+                pixels=new int[w*h];
+                dirty=true;
             }
-            paint.setShader(gradient);
-            // Draw a feathered wave along the lower edge; leave labels and buttons readable.
-            float amplitude = Math.min(height * .36f, (2.4f + 32f * level) * density);
-            for (int layer = 0; layer < 6; layer++) {
-                float scale = 1f - layer * .12f;
-                wave.reset();
-                wave.moveTo(0, height);
-                for (int x = 0; x <= width; x += Math.max(1, width / 80)) {
-                    float envelope = (float) Math.sin(Math.PI * x / width);
-                    float oscillation = .7f + .3f * (float) Math.sin(x * 7f / width + phase * Math.PI * 2);
-                    wave.lineTo(x, height - (2f * density + amplitude * scale * envelope * oscillation));
+            if (dirty) {
+            for (int x=0;x<w;x++) {
+                float px=(x+.5f)*width/w;
+                int rgb=GboardStockGlowMath.mix(config.color,
+                        GboardStockGlowMath.gradient(px/width),gradientMix)&0x00ffffff;
+                for (int y=0;y<h;y++) {
+                    float py=(y+.5f)*height/h;
+                    float a=GboardStockGlowMath.alpha(px,py,width,height,density,
+                            level,moveX,moveZ,config.grid);
+                    pixels[y*w+x]=(Math.round(255*a)<<24)|rgb;
                 }
-                wave.lineTo(width, height);
-                wave.close();
-                paint.setAlpha(opacity * (24 + layer * 7) / 255);
-                canvas.drawPath(wave, paint);
             }
+            bitmap.setPixels(pixels,0,w,0,0,w,h);
+            dirty=false;
+            }
+            paint.setFilterBitmap(true);
+            paint.setAlpha(opacity);
+            canvas.drawBitmap(bitmap,null,getBounds(),paint);
         }
 
         void dispose() {
@@ -140,6 +173,8 @@ public final class GboardLegacyGlowRuntime {
             disposed = true;
             animator.cancel();
             animator.removeAllUpdateListeners();
+            bitmap = null;
+            pixels = null;
             View v = host.get();
             if (v != null) {
                 v.getOverlay().remove(this);

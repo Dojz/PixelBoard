@@ -14,7 +14,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 /** Only 18.8.3 has been audited. Other base versions retain their existing behavior. */
 internal val gboardLegacyGlowPatch = bytecodePatch(
-    description = "Render a Canvas-based Rambler glow on Android 10-12 (Gboard 18.8.3).",
+    description = "Render the stock primary Rambler glow equations on Android 10-12 (Gboard 18.8.3).",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)
@@ -28,8 +28,7 @@ internal val gboardLegacyGlowPatch = bytecodePatch(
         val type = mutableClassDefBy(owner)
         val hooks = listOf(
             Triple("o", RuntimeCallId.LEGACY_GLOW_START, true),
-            Triple("h", RuntimeCallId.LEGACY_GLOW_START, false),
-            Triple("g", RuntimeCallId.LEGACY_GLOW_START, false),
+            Triple("g", RuntimeCallId.LEGACY_GLOW_PROCESSING, false),
             Triple("c", RuntimeCallId.LEGACY_GLOW_STOP, false),
             Triple("d", RuntimeCallId.LEGACY_GLOW_STOP, false),
             Triple("e", RuntimeCallId.LEGACY_GLOW_STOP, false),
@@ -43,6 +42,8 @@ internal val gboardLegacyGlowPatch = bytecodePatch(
             val runtimeInvoke = when (call) {
                 RuntimeCallId.LEGACY_GLOW_START ->
                     RuntimeCallEmitter.invoke(RuntimeCallId.LEGACY_GLOW_START, "v0")
+                RuntimeCallId.LEGACY_GLOW_PROCESSING ->
+                    RuntimeCallEmitter.invoke(RuntimeCallId.LEGACY_GLOW_PROCESSING, "v0")
                 RuntimeCallId.LEGACY_GLOW_STOP ->
                     RuntimeCallEmitter.invoke(RuntimeCallId.LEGACY_GLOW_STOP, "v0")
                 else -> error("Unexpected glow lifecycle call: $call")
