@@ -32,6 +32,7 @@ import com.akshaykadam.pixelboard.patches.gboard.features.accessibility.gboardFe
 import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerDictationPromptFixPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerLocaleScriptFixPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerMinimizeKeyPatch
+import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardLegacyGlowPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardExpressiveLookPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardKeyboardSymbolKeyLabelPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardKeyboardHapticPatch
@@ -65,6 +66,7 @@ internal val gboardPatchesSettingsPatch = resourcePatch(
         gboardRamblerDictationPromptFixPatch,
         gboardRamblerLocaleScriptFixPatch,
         gboardRamblerMinimizeKeyPatch,
+        gboardLegacyGlowPatch,
         gboardKeyboardSymbolKeyLabelPatch,
         gboardKeyboardHapticPatch,
         gboardKeyboardSelectionCapsPatch,
