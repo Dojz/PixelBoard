@@ -12,7 +12,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.jetbrains.skia.Image;
 import org.jetbrains.skia.ImageInfo;
-import org.jetbrains.skia.Matrix33;
 import org.jetbrains.skia.RuntimeEffect;
 import org.jetbrains.skia.RuntimeShaderBuilder;
 import org.jetbrains.skia.Surface;
@@ -69,6 +68,10 @@ public class GboardSkiaShader extends Shader implements AutoCloseable {
 
     /** Produces a premultiplied sRGB image; Canvas applies the original layer blend mode. */
     public Bitmap render(int width, int height) {
+        return renderRegion(width, height, 0, 0);
+    }
+
+    private Bitmap renderRegion(int width, int height, int left, int top) {
         checkOpen();
         if (width <= 0 || height <= 0) throw new IllegalArgumentException("Empty shader bounds");
         try (org.jetbrains.skia.Shader shader = snapshot(width,height,new IdentityHashMap<>());
@@ -77,7 +80,8 @@ public class GboardSkiaShader extends Shader implements AutoCloseable {
              org.jetbrains.skia.Bitmap pixels = new org.jetbrains.skia.Bitmap()) {
             paint.setShader(shader);
             surface.getCanvas().clear(0);
-            surface.getCanvas().drawRect(org.jetbrains.skia.Rect.Companion.makeWH(width,height),paint);
+            surface.getCanvas().translate(-left, -top);
+            surface.getCanvas().drawRect(new org.jetbrains.skia.Rect(left, top, left+width, top+height),paint);
             if (!pixels.allocN32Pixels(width,height,false) || !surface.readPixels(pixels,0,0)) {
                 throw new IllegalStateException("Could not read Skia shader pixels");
             }
@@ -125,9 +129,9 @@ public class GboardSkiaShader extends Shader implements AutoCloseable {
                     }
                 }
                 Matrix local=new Matrix();
-                if (!getLocalMatrix(local)) return builder.makeShader(null);
+                if (!getLocalMatrix(local)) return GboardSkiaInterop.makeShader(builder,null);
                 float[] m=new float[9]; local.getValues(m);
-                return builder.makeShader(new Matrix33(m));
+                return GboardSkiaInterop.makeShader(builder,m);
             }
         } finally { visiting.remove(this); }
     }
@@ -136,16 +140,74 @@ public class GboardSkiaShader extends Shader implements AutoCloseable {
         Bitmap bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
         try {
             Paint paint=new Paint(); paint.setShader(shader);
+            synchronized (FILTER_MODES) { paint.setFilterBitmap(Integer.valueOf(2).equals(FILTER_MODES.get(shader))); }
             new Canvas(bitmap).drawRect(0,0,width,height,paint);
             ByteBuffer bytes=ByteBuffer.allocate(width*height*4);
             bitmap.copyPixelsToBuffer(bytes);
             ImageInfo info=new ImageInfo(width,height,org.jetbrains.skia.ColorType.RGBA_8888,
                     org.jetbrains.skia.ColorAlphaType.PREMUL,null);
             try (Image image=Image.Companion.makeRaster(info,bytes.array(),width*4)) {
-                return image.makeShader(null);
+                return GboardSkiaInterop.imageShader(image);
             }
         } finally { bitmap.recycle(); }
     }
+
+
+    // Keep the platform GPU renderer on API 33+. Invoked only after the SDK check.
+    private Shader platformShader(IdentityHashMap<GboardSkiaShader,Boolean> visiting) {
+        checkOpen();
+        if (visiting.put(this,Boolean.TRUE) != null) throw new IllegalArgumentException("Cyclic shader graph");
+        try {
+            android.graphics.RuntimeShader result = new android.graphics.RuntimeShader(source);
+            for (Map.Entry<String,Object> entry : uniforms.entrySet()) {
+                if (entry.getValue() instanceof float[]) result.setFloatUniform(entry.getKey(),(float[])entry.getValue());
+                else result.setIntUniform(entry.getKey(),(int[])entry.getValue());
+            }
+            for (Map.Entry<String,Shader> entry : children.entrySet()) {
+                Shader child=entry.getValue();
+                result.setInputShader(entry.getKey(),child instanceof GboardSkiaShader
+                        ? ((GboardSkiaShader)child).platformShader(visiting) : child);
+            }
+            Matrix matrix=new Matrix();
+            if (getLocalMatrix(matrix)) result.setLocalMatrix(matrix);
+            return result;
+        } finally { visiting.remove(this); }
+    }
+
+    /** Called instead of Canvas.drawRoundRect only in the original glow Drawable. */
+    public static void drawRoundRect(Canvas canvas, float left, float top, float right,
+            float bottom, float rx, float ry, Paint original) {
+        Shader shader=original.getShader();
+        if (!(shader instanceof GboardSkiaShader)) {
+            canvas.drawRoundRect(left,top,right,bottom,rx,ry,original);
+            return;
+        }
+        GboardSkiaShader graph=(GboardSkiaShader)shader;
+        Paint composite=new Paint(original);
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            composite.setShader(graph.platformShader(new IdentityHashMap<>()));
+            canvas.drawRoundRect(left,top,right,bottom,rx,ry,composite);
+            return;
+        }
+        int x=(int)Math.floor(left), y=(int)Math.floor(top);
+        int width=(int)Math.ceil(right)-x, height=(int)Math.ceil(bottom)-y;
+        if (width<=0 || height<=0) return;
+        Bitmap pixels=graph.renderRegion(width,height,x,y);
+        // Hardware Canvas records the bitmap; it must remain valid until replay.
+        // Its Java/native lifetime is retained by the display list, not recycled here.
+        android.graphics.BitmapShader texture=new android.graphics.BitmapShader(pixels,
+                Shader.TileMode.CLAMP,Shader.TileMode.CLAMP);
+        Matrix matrix=new Matrix(); matrix.setTranslate(x,y); texture.setLocalMatrix(matrix);
+        composite.setShader(texture);
+        canvas.drawRoundRect(left,top,right,bottom,rx,ry,composite);
+    }
+
+    public static void setBitmapFilterMode(android.graphics.BitmapShader shader,int mode) {
+        if (android.os.Build.VERSION.SDK_INT>=33) shader.setFilterMode(mode);
+        // Legacy LUT import uses the Paint's filtering mode (linear for mode 2).
+        synchronized (FILTER_MODES) { FILTER_MODES.put(shader,mode); }
+    }
+    private static final java.util.Map<Shader,Integer> FILTER_MODES=new java.util.WeakHashMap<>();
 
     @Override public void close() {
         if (closed) return;
@@ -154,3 +216,4 @@ public class GboardSkiaShader extends Shader implements AutoCloseable {
         if (effect != null) { effect.close(); effect=null; }
     }
 }
+
