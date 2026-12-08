@@ -2,7 +2,7 @@ rootProject.name = "pixelboard-patches"
 
 pluginManagement {
     repositories {
-        gradlePluginPortal()
+        gradlePluginPortal { content { excludeGroupByRegex("app\\.morphe.*") } }
         google()
         maven {
             name = "GitHubPackages"

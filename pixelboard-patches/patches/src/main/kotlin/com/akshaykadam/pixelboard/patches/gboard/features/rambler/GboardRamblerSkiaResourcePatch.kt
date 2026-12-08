@@ -7,6 +7,7 @@ internal val gboardRamblerSkiaResourcePatch = resourcePatch(
     description = "Bundle the ARM64 Skia runtime for original Rambler shader execution.",
 ) {
     execute {
+        check(get("lib/arm64-v8a").isDirectory) { "Original Rambler shader compatibility requires the ARM64 Gboard APK" }
         val path = "lib/arm64-v8a/libskiko-android-arm64.so"
         val source = object {}.javaClass.classLoader
             .getResourceAsStream("rambler-skia/arm64-v8a/libskiko-android-arm64.so")
@@ -19,3 +20,4 @@ internal val gboardRamblerSkiaResourcePatch = resourcePatch(
         }
     }
 }
+
