@@ -38,7 +38,7 @@ jobs:
         run: |
           cd pixelboard-patches
           ./gradlew :patches:test --info
-          ./gradlew :extensions:extension:testDebugUnitTest --tests '*GboardLegacyGlowRuntimeTest' --tests '*GboardRambler1803StockPolicyTest' --info
+          ./gradlew :extensions:extension:testDebugUnitTest --tests '*GboardLegacyGlowRuntimeTest' --tests '*GboardRambler1803StockPolicyTest' --tests '*GboardSkiaShaderTest' --info
 
       - name: Build Android Patch Bundle (.mpp)
         run: |
@@ -55,3 +55,4 @@ jobs:
         run: |
           cd pixelboard-patches
           ./gradlew test --info
+

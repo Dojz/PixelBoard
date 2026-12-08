@@ -4,11 +4,12 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class GboardRamblerMinimizeKeyPatchSourceTest {
     @Test
-    fun `minimize key patch targets the 18_5_3 Rambler header and is wired into the bundle`() {
+    fun `legacy minimize patch remains available but original toolbar is wired into the bundle`() {
         val source = read(
             "patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/" +
                 "features/rambler/GboardRamblerMinimizeKeyPatch.kt",
@@ -34,7 +35,9 @@ class GboardRamblerMinimizeKeyPatchSourceTest {
             "patches/src/main/kotlin/com/akshaykadam/pixelboard/patches/gboard/" +
                 "shared/GboardPatchesSettingsPatch.kt",
         )
-        assertTrue(settings.contains("        gboardRamblerMinimizeKeyPatch,\n"))
+        assertFalse(settings.contains("        gboardRamblerMinimizeKeyPatch,\n"))
+        assertFalse(settings.contains("        gboardLegacyGlowPatch,\n"))
+        assertTrue(settings.contains("        gboardOriginalGlowPatch,\n"))
     }
 
     private fun read(relativePath: String): String =
@@ -48,3 +51,4 @@ class GboardRamblerMinimizeKeyPatchSourceTest {
             ?: error("Could not locate repository root from $workingDirectory")
     }
 }
+
