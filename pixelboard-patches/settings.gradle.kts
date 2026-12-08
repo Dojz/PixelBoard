@@ -19,3 +19,12 @@ pluginManagement {
 plugins {
     id("app.morphe.patches") version "1.3.3"
 }
+
+dependencyResolutionManagement {
+    repositories {
+        maven("https://redirector.kotlinlang.org/maven/compose-dev") {
+            content { includeGroup("org.jetbrains.skiko") }
+        }
+    }
+}
+

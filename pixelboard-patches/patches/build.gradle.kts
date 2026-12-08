@@ -64,11 +64,7 @@ group = "com.akshaykadam.pixelboard"
 
 // Keep native Skia separate from the DEX-only extension carrier. Do not pull the
 // desktop skiko-awt dependency declared by the native artifact's POM.
-repositories {
-    maven("https://redirector.kotlinlang.org/maven/compose-dev") {
-        content { includeGroup("org.jetbrains.skiko") }
-    }
-}
+
 val ramblerSkiaNative = configurations.create("ramblerSkiaNative") {
     isTransitive = false
 }

@@ -104,11 +104,7 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.14.1")
 }
 
-repositories {
-    maven("https://redirector.kotlinlang.org/maven/compose-dev") {
-        content { includeGroup("org.jetbrains.skiko") }
-    }
-}
+
 
 val generateSettingsText = tasks.register("generateSettingsText") {
     inputs.file(settingsTextAuthority)
@@ -299,3 +295,4 @@ tasks.named("syncExtension") {
         }
     }
 }
+
