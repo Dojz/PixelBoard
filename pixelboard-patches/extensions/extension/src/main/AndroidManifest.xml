@@ -1,1 +1,5 @@
-<manifest/>
+<manifest xmlns:tools="http://schemas.android.com/tools">
+    <!-- The Skia backend is reached only through the API 29+ Rambler gate. -->
+    <uses-sdk tools:overrideLibrary="org.jetbrains.skiko" />
+</manifest>
+

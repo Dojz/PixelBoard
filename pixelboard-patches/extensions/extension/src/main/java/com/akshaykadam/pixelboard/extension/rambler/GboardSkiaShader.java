@@ -28,6 +28,8 @@ public class GboardSkiaShader extends Shader implements AutoCloseable {
     private final Map<String, Object> uniforms = new LinkedHashMap<>();
     private final Map<String, Shader> children = new LinkedHashMap<>();
     private RuntimeEffect effect;
+    private Shader platform;
+    private final Map<String,Color> colors = new LinkedHashMap<>();
     private boolean closed;
 
     public GboardSkiaShader(String source) {
@@ -48,12 +50,12 @@ public class GboardSkiaShader extends Shader implements AutoCloseable {
     public void setIntUniform(String name, int[] values) { ints(name,values.clone()); }
     private void ints(String name, int[] values) { checkOpen(); uniforms.put(name,values); }
     public void setColorUniform(String name, int color) {
-        floats(name,new float[]{Color.red(color)/255f,Color.green(color)/255f,
-                Color.blue(color)/255f,Color.alpha(color)/255f});
+        setColorUniform(name,Color.valueOf(color));
     }
     public void setColorUniform(String name, long color) { setColorUniform(name,Color.valueOf(color)); }
     public void setColorUniform(String name, Color color) {
         floats(name,color.convert(android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB)).getComponents());
+        colors.put(name,color);
     }
     public void setInputShader(String name, Shader shader) {
         checkOpen();
@@ -147,31 +149,37 @@ public class GboardSkiaShader extends Shader implements AutoCloseable {
             ImageInfo info=new ImageInfo(width,height,org.jetbrains.skia.ColorType.RGBA_8888,
                     org.jetbrains.skia.ColorAlphaType.PREMUL,null);
             try (Image image=Image.Companion.makeRaster(info,bytes.array(),width*4)) {
-                return GboardSkiaInterop.imageShader(image);
+                return GboardSkiaInterop.imageShader(image,paint.isFilterBitmap());
             }
         } finally { bitmap.recycle(); }
     }
 
 
-    // Keep the platform GPU renderer on API 33+. Invoked only after the SDK check.
-    private Shader platformShader(IdentityHashMap<GboardSkiaShader,Boolean> visiting) {
-        checkOpen();
-        if (visiting.put(this,Boolean.TRUE) != null) throw new IllegalArgumentException("Cyclic shader graph");
-        try {
-            android.graphics.RuntimeShader result = new android.graphics.RuntimeShader(source);
-            for (Map.Entry<String,Object> entry : uniforms.entrySet()) {
-                if (entry.getValue() instanceof float[]) result.setFloatUniform(entry.getKey(),(float[])entry.getValue());
-                else result.setIntUniform(entry.getKey(),(int[])entry.getValue());
-            }
-            for (Map.Entry<String,Shader> entry : children.entrySet()) {
-                Shader child=entry.getValue();
-                result.setInputShader(entry.getKey(),child instanceof GboardSkiaShader
-                        ? ((GboardSkiaShader)child).platformShader(visiting) : child);
-            }
-            Matrix matrix=new Matrix();
-            if (getLocalMatrix(matrix)) result.setLocalMatrix(matrix);
-            return result;
-        } finally { visiting.remove(this); }
+    // API-specific types are isolated from the class verified on Android 10-12.
+    private static final class Api33 {
+        static Shader snapshot(GboardSkiaShader graph, IdentityHashMap<GboardSkiaShader,Boolean> visiting) {
+            graph.checkOpen();
+            if (visiting.put(graph,Boolean.TRUE) != null) throw new IllegalArgumentException("Cyclic shader graph");
+            try {
+                if (graph.platform == null) graph.platform=new android.graphics.RuntimeShader(graph.source);
+                android.graphics.RuntimeShader result=(android.graphics.RuntimeShader)graph.platform;
+                for (Map.Entry<String,Object> entry : graph.uniforms.entrySet()) {
+                    Color color=graph.colors.get(entry.getKey());
+                    if (color != null) result.setColorUniform(entry.getKey(),color);
+                    else if (entry.getValue() instanceof float[]) result.setFloatUniform(entry.getKey(),(float[])entry.getValue());
+                    else result.setIntUniform(entry.getKey(),(int[])entry.getValue());
+                }
+                for (Map.Entry<String,Shader> entry : graph.children.entrySet()) {
+                    Shader child=entry.getValue();
+                    result.setInputShader(entry.getKey(),child instanceof GboardSkiaShader
+                            ? snapshot((GboardSkiaShader)child,visiting) : child);
+                }
+                Matrix matrix=new Matrix(); graph.getLocalMatrix(matrix);
+                result.setLocalMatrix(matrix);
+                return result;
+            } finally { visiting.remove(graph); }
+        }
+        static void filter(android.graphics.BitmapShader shader,int mode) { shader.setFilterMode(mode); }
     }
 
     /** Called instead of Canvas.drawRoundRect only in the original glow Drawable. */
@@ -185,7 +193,7 @@ public class GboardSkiaShader extends Shader implements AutoCloseable {
         GboardSkiaShader graph=(GboardSkiaShader)shader;
         Paint composite=new Paint(original);
         if (android.os.Build.VERSION.SDK_INT >= 33) {
-            composite.setShader(graph.platformShader(new IdentityHashMap<>()));
+            composite.setShader(Api33.snapshot(graph,new IdentityHashMap<>()));
             canvas.drawRoundRect(left,top,right,bottom,rx,ry,composite);
             return;
         }
@@ -202,8 +210,22 @@ public class GboardSkiaShader extends Shader implements AutoCloseable {
         canvas.drawRoundRect(left,top,right,bottom,rx,ry,composite);
     }
 
+    public static int getThemeColor(android.content.Context context,int resource) {
+        try { return context.getColor(resource); }
+        catch (android.content.res.Resources.NotFoundException missing) {
+            if (android.os.Build.VERSION.SDK_INT>=31 || resource!=17170494) throw missing;
+            android.util.TypedValue accent=new android.util.TypedValue();
+            if (context.getTheme().resolveAttribute(android.R.attr.colorAccent,accent,true)) {
+                if (accent.resourceId!=0) return context.getColor(accent.resourceId);
+                if (accent.type>=android.util.TypedValue.TYPE_FIRST_COLOR_INT &&
+                    accent.type<=android.util.TypedValue.TYPE_LAST_COLOR_INT) return accent.data;
+            }
+            return 0xff8ab4f8;
+        }
+    }
+
     public static void setBitmapFilterMode(android.graphics.BitmapShader shader,int mode) {
-        if (android.os.Build.VERSION.SDK_INT>=33) shader.setFilterMode(mode);
+        if (android.os.Build.VERSION.SDK_INT>=33) Api33.filter(shader,mode);
         // Legacy LUT import uses the Paint's filtering mode (linear for mode 2).
         synchronized (FILTER_MODES) { FILTER_MODES.put(shader,mode); }
     }
@@ -212,7 +234,7 @@ public class GboardSkiaShader extends Shader implements AutoCloseable {
     @Override public void close() {
         if (closed) return;
         closed=true;
-        children.clear(); uniforms.clear();
+        children.clear(); uniforms.clear(); colors.clear(); platform=null;
         if (effect != null) { effect.close(); effect=null; }
     }
 }

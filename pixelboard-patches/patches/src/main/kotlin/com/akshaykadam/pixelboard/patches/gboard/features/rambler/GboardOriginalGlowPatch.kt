@@ -8,6 +8,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
 import com.akshaykadam.pixelboard.patches.shared.bytecodePatch
 import com.akshaykadam.pixelboard.patches.shared.replaceInstruction
 import com.akshaykadam.pixelboard.patches.shared.toMutable
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -67,6 +68,16 @@ internal val gboardOriginalGlowPatch = bytecodePatch(
         val filter = findMutableMethodOrNull(GboardMethodTarget("Lan\$\$ExternalSyntheticApiModelOutline0;", "m",
             listOf("Landroid/graphics/BitmapShader;", "I"), "V")) ?: error("Missing bitmap filter outline")
         filter.replaceInstruction(0, RuntimeCallEmitter.invoke(RuntimeCallId.STOCK_GLOW_BITMAP_FILTER, "p0, p1"))
+        val factory=findMutableMethodOrNull(GboardMethodTarget("Lfhf;", "m", listOf("Landroid/view/View;", "F"), "Lflw;"))
+            ?: error("Missing original glow factory")
+        factory.implementation!!.instructions.toList().forEachIndexed { index, instruction ->
+            val ref=(instruction as? ReferenceInstruction)?.reference as? MethodReference
+            if (ref?.definingClass == "Landroid/content/Context;" && ref.name == "getColor") {
+                val registers=instruction as FiveRegisterInstruction
+                factory.replaceInstruction(index,RuntimeCallEmitter.invoke(RuntimeCallId.STOCK_GLOW_THEME_COLOR,
+                    "v${registers.registerC}, v${registers.registerD}"))
+            }
+        }
         val draw = findMutableMethodOrNull(GboardMethodTarget("Lflw;", "draw", listOf("Landroid/graphics/Canvas;"), "V"))
             ?: error("Missing original Rambler drawable")
         var drawCount=0
