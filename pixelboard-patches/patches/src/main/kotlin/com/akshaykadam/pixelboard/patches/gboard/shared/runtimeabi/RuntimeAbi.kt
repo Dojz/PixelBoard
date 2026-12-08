@@ -48,6 +48,13 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     RAMBLER_VOICE_SCRIPT_RESOLVE_HINGLISH_RULE("Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerVoiceScriptRuntime;->resolveHinglishOverrideRule(Ljava/lang/String;)Ljava/lang/String;"),
     RAMBLER_VOICE_SCRIPT_BUILD_USER_PREFERENCES("Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerVoiceScriptRuntime;->buildIndicUserPreferences(Landroid/content/Context;Ljava/lang/Object;Ljava/util/List;)Ljava/util/List;"),
     RAMBLER_VOICE_SCRIPT_QUALIFY_S3_PRIMARY("Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerVoiceScriptRuntime;->qualifyS3PrimaryLanguageTag(Ljava/lang/Object;Z)Ljava/lang/Object;"),
+    STOCK_GLOW_THEME_COLOR("Lcom/akshaykadam/pixelboard/extension/rambler/GboardSkiaShader;->getThemeColor(Landroid/content/Context;I)I"),
+    STOCK_GLOW_DRAW("Lcom/akshaykadam/pixelboard/extension/rambler/GboardSkiaShader;->drawRoundRect(Landroid/graphics/Canvas;FFFFFFLandroid/graphics/Paint;)V"),
+    STOCK_GLOW_BITMAP_FILTER("Lcom/akshaykadam/pixelboard/extension/rambler/GboardSkiaShader;->setBitmapFilterMode(Landroid/graphics/BitmapShader;I)V"),
+    LEGACY_GLOW_START("Lcom/akshaykadam/pixelboard/extension/rambler/GboardLegacyGlowRuntime;->start(Landroid/view/View;)V"),
+    LEGACY_GLOW_PROCESSING("Lcom/akshaykadam/pixelboard/extension/rambler/GboardLegacyGlowRuntime;->processing(Landroid/view/View;)V"),
+    LEGACY_GLOW_STOP("Lcom/akshaykadam/pixelboard/extension/rambler/GboardLegacyGlowRuntime;->stop(Landroid/view/View;)V"),
+    LEGACY_GLOW_LEVEL("Lcom/akshaykadam/pixelboard/extension/rambler/GboardLegacyGlowRuntime;->level(Landroid/view/View;I)V"),
     RAMBLER_MINIMIZE_KEY_RUNTIME_PLACE_MINIMIZE_KEY("Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerMinimizeKeyRuntime;->placeMinimizeKey()I"),
     RAMBLER_MINIMIZE_KEY_RUNTIME_CLEAR_MINIMIZE_KEY("Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerMinimizeKeyRuntime;->clearMinimizeKey()I"),
     RAMBLER_MINIMIZE_KEY_RUNTIME_REVEAL_MINIMIZE_KEY("Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerMinimizeKeyRuntime;->revealMinimizeKey(Landroid/view/ViewGroup;)V"),
@@ -121,3 +128,4 @@ internal object RuntimeAbiCatalog {
 
     fun abi(call: RuntimeCallId): RuntimeAbi = abiByCall.getValue(call)
 }
+

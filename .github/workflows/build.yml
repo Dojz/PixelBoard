@@ -34,10 +34,11 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x pixelboard-patches/gradlew
 
-      - name: Run Unit Tests & Wiring Verification
+      - name: Verify Patch Wiring and Android 10-12 Glow
         run: |
           cd pixelboard-patches
-          ./gradlew test --info
+          ./gradlew :patches:test --info
+          ./gradlew :extensions:extension:testDebugUnitTest --tests '*GboardLegacyGlowRuntimeTest' --tests '*GboardRambler1803StockPolicyTest' --tests '*GboardSkiaShaderTest' --info
 
       - name: Build Android Patch Bundle (.mpp)
         run: |
@@ -49,3 +50,9 @@ jobs:
         with:
           name: pixelboard-patches-bundle
           path: pixelboard-patches/patches/build/libs/*.mpp
+
+      - name: Run Full Regression Suite
+        run: |
+          cd pixelboard-patches
+          ./gradlew test --info
+

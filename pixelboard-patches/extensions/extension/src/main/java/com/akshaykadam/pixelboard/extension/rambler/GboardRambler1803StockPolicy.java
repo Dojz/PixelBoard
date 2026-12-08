@@ -60,6 +60,8 @@ public final class GboardRambler1803StockPolicy {
                     ENABLE_JETSON_IN_TOOLBAR_FLAG,
                     FILTER_RAMBLER_CONTRIBUTED_INPUT_VIEW_SESSION_FLAG,
                     ENABLE_RAMBLER_AL_TOOLBAR_OVERFLOW_MENU_FLAG,
+                    ENABLE_RAMBLER_AL_SHOW_HIDE_NEW_ANIMATION_FLAG,
+                    ENABLE_RAMBLER_AL_TELEPORTING_ANIMATION_FLAG,
                     ENABLE_HIDE_RAMBLER_AL_IDLING_STATE_FLAG,
                     RAMBLER_MOTION_WITH_GRADIENT_COLOR_FLAG,
                     AGENTIC_DICTATION_SPOT_LIGHT2_FLAG,
@@ -103,13 +105,12 @@ public final class GboardRambler1803StockPolicy {
                     ? Long.valueOf(Long.MAX_VALUE)
                     : originalResult;
         }
-        // The AL toolbar replaces Gboard's stock collapse path: with it off, the Rambler
-        // header shows the minimize key and the floating voice toolbar keeps the session.
+        // Use Gboard's native AL toolbar route instead of forcing the legacy collapse layout.
         if (ENABLE_RAMBLER_AL_TOOLBAR_FLAG.equals(flagName)) {
             return originalResult instanceof Boolean
                             && GboardRambler1803OfficialSelectionRuntime
                                     .shouldEnableAgenticDictation()
-                    ? Boolean.FALSE
+                    ? Boolean.TRUE
                     : originalResult;
         }
         if (AGENTIC_FEATURE_FLAGS.contains(flagName)) {
@@ -133,4 +134,5 @@ public final class GboardRambler1803StockPolicy {
                 || JETSON_LITE_SKIP_CLEANUP_BYTE_THRESHOLD_FLAG.equals(flagName);
     }
 }
+
 

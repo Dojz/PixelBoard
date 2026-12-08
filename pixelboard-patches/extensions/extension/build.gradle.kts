@@ -90,6 +90,7 @@ android {
     testOptions {
         unitTests.all {
             it.maxHeapSize = "2g"
+            it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
         }
     }
 
@@ -99,9 +100,12 @@ android {
 }
 
 dependencies {
+    implementation("org.jetbrains.skiko:skiko-android:0.157.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
 }
+
+
 
 val generateSettingsText = tasks.register("generateSettingsText") {
     inputs.file(settingsTextAuthority)
@@ -292,3 +296,4 @@ tasks.named("syncExtension") {
         }
     }
 }
+

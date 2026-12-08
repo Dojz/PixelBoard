@@ -1,4 +1,5 @@
 import java.io.File
+import java.security.MessageDigest
 import javax.inject.Inject
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
@@ -60,6 +61,32 @@ abstract class GenerateTargetBindingsTask @Inject constructor(
 }
 
 group = "com.akshaykadam.pixelboard"
+
+// Keep native Skia separate from the DEX-only extension carrier. Do not pull the
+// desktop skiko-awt dependency declared by the native artifact's POM.
+
+val ramblerSkiaNative = configurations.create("ramblerSkiaNative") {
+    isTransitive = false
+}
+dependencies {
+    add(ramblerSkiaNative.name, "org.jetbrains.skiko:skiko-android-runtime-arm64:0.157.0")
+}
+val prepareRamblerSkiaNative = tasks.register<Sync>("prepareRamblerSkiaNative") {
+    from({ ramblerSkiaNative.files.map { zipTree(it) } }) {
+        include("libskiko-android-arm64.so")
+        into("rambler-skia/arm64-v8a")
+    }
+    into(layout.buildDirectory.dir("generated/ramblerSkiaNative"))
+    doFirst {
+        val artifact = ramblerSkiaNative.singleFile
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(artifact.readBytes()).joinToString("") { "%02x".format(it) }
+        check(digest == "8a756ae72d739832976baf2ff5401d6f139459e7cec3950aaecd3e0e6ebe549c") {
+            "Unexpected Skiko ARM64 artifact checksum: $digest"
+        }
+    }
+}
+sourceSets.main { resources.srcDir(prepareRamblerSkiaNative) }
 
 val generatedPatchInfoDir = layout.buildDirectory.dir("generated/sources/patchBuildInfo/kotlin/main")
 val generatedVersionBindingsDir = layout.buildDirectory.dir("generated/sources/versionBindings/kotlin/main")
@@ -290,3 +317,4 @@ tasks {
         dependsOn("generatePatchesList")
     }
 }
+

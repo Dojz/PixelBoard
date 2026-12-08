@@ -229,26 +229,8 @@ public final class GboardExpressiveLookRuntime {
     }
 
     public static void onCompanionWidget(View widget) {
-        try {
-            if (widget == null || voiceToolbars.containsKey(widget)
-                    || !GboardExpressiveLookSettings.isEnabled(widget.getContext())) {
-                return;
-            }
-            for (int[] keyIds : VOICE_TOOLBAR_KEYS) {
-                if (widget.findViewById(keyIds[0]) instanceof ViewGroup
-                        && widget.findViewById(keyIds[1]) instanceof ViewGroup) {
-                    VoiceToolbar toolbar = new VoiceToolbar(widget, keyIds[0], keyIds[1]);
-                    widget.addOnAttachStateChangeListener(toolbar);
-                    voiceToolbars.put(widget, Boolean.TRUE);
-                    if (widget.isAttachedToWindow()) {
-                        toolbar.onViewAttachedToWindow(widget);
-                    }
-                    return;
-                }
-            }
-        } catch (Throwable throwable) {
-            Log.w(TAG, "[expressive] voice toolbar setup failed", throwable);
-        }
+        // Preserve Gboard's original voice capsule, transparent dismiss key and
+        // action transitions. The regular keyboard toolbar keeps its styling.
     }
 
     /**
@@ -1203,3 +1185,4 @@ public final class GboardExpressiveLookRuntime {
         return Math.round(value * view.getResources().getDisplayMetrics().density);
     }
 }
+

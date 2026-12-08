@@ -121,12 +121,12 @@ public final class GboardRambler1803StockPolicyTest {
     }
 
     @Test
-    public void alToolbarIsForcedOffOnlyWhileRamblerIsSelected() {
+    public void alToolbarUsesNativeRouteWhileRamblerIsSelected() {
         GboardRambler1803OfficialSelectionRuntime.updateOfficialSelection(true);
-        Assert.assertSame(Boolean.FALSE,
+        Assert.assertSame(Boolean.TRUE,
                 GboardRambler1803StockPolicy.maybeForceStockRouteValue(
                         GboardRambler1803StockPolicy.ENABLE_RAMBLER_AL_TOOLBAR_FLAG,
-                        Boolean.TRUE));
+                        Boolean.FALSE));
         Integer wrongType = Integer.valueOf(1);
         Assert.assertSame(wrongType,
                 GboardRambler1803StockPolicy.maybeForceStockRouteValue(
@@ -144,13 +144,13 @@ public final class GboardRambler1803StockPolicyTest {
     }
 
     @Test
-    public void experimentalAnimationAndCursorFlagsRetainStockValues() {
+    public void nativeCapsuleAnimationsAreEnabledAndCursorPlacementRetainsStockValue() {
         GboardRambler1803OfficialSelectionRuntime.updateOfficialSelection(true);
-        Assert.assertSame(Boolean.FALSE,
+        Assert.assertSame(Boolean.TRUE,
                 GboardRambler1803StockPolicy.maybeForceStockRouteValue(
                         GboardRambler1803StockPolicy.ENABLE_RAMBLER_AL_SHOW_HIDE_NEW_ANIMATION_FLAG,
                         Boolean.FALSE));
-        Assert.assertSame(Boolean.FALSE,
+        Assert.assertSame(Boolean.TRUE,
                 GboardRambler1803StockPolicy.maybeForceStockRouteValue(
                         GboardRambler1803StockPolicy.ENABLE_RAMBLER_AL_TELEPORTING_ANIMATION_FLAG,
                         Boolean.FALSE));
@@ -163,10 +163,10 @@ public final class GboardRambler1803StockPolicyTest {
                         GboardRambler1803StockPolicy.ENABLE_HIDE_RAMBLER_AL_IDLING_STATE_FLAG,
                         Boolean.FALSE));
 
-        Assert.assertFalse(
+        Assert.assertTrue(
                 GboardRambler1803StockPolicy.isTargetFlagName(
                         GboardRambler1803StockPolicy.ENABLE_RAMBLER_AL_SHOW_HIDE_NEW_ANIMATION_FLAG));
-        Assert.assertFalse(
+        Assert.assertTrue(
                 GboardRambler1803StockPolicy.isTargetFlagName(
                         GboardRambler1803StockPolicy.ENABLE_RAMBLER_AL_TELEPORTING_ANIMATION_FLAG));
         Assert.assertFalse(
@@ -201,3 +201,4 @@ public final class GboardRambler1803StockPolicyTest {
                         GboardRambler1803StockPolicy.AGENTIC_DICTATION_ENABLE_SEAMLESS_FALLBACK_FLAG));
     }
 }
+

@@ -31,7 +31,7 @@ import com.akshaykadam.pixelboard.patches.gboard.features.spellchecker.gboardSpe
 import com.akshaykadam.pixelboard.patches.gboard.features.accessibility.gboardFeaturesMenuAccessibilityPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerDictationPromptFixPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerLocaleScriptFixPatch
-import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardRamblerMinimizeKeyPatch
+import com.akshaykadam.pixelboard.patches.gboard.features.rambler.gboardOriginalGlowPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardExpressiveLookPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardKeyboardSymbolKeyLabelPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.keyboard.gboardKeyboardHapticPatch
@@ -64,7 +64,7 @@ internal val gboardPatchesSettingsPatch = resourcePatch(
         gboardFeaturesMenuAccessibilityPatch,
         gboardRamblerDictationPromptFixPatch,
         gboardRamblerLocaleScriptFixPatch,
-        gboardRamblerMinimizeKeyPatch,
+        gboardOriginalGlowPatch,
         gboardKeyboardSymbolKeyLabelPatch,
         gboardKeyboardHapticPatch,
         gboardKeyboardSelectionCapsPatch,
@@ -727,3 +727,4 @@ private val UPDATES_TITLE_TRANSLATIONS = mapOf(
     "th" to "อัปเดต PixelBoard",
     "uk" to "Оновлення PixelBoard",
 )
+
