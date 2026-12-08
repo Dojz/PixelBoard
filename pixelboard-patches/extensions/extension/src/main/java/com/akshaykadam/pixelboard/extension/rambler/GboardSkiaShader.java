@@ -27,6 +27,7 @@ public class GboardSkiaShader extends Shader implements AutoCloseable {
     private final String source;
     private final Map<String, Object> uniforms = new LinkedHashMap<>();
     private final Map<String, Shader> children = new LinkedHashMap<>();
+    private final java.util.Set<String> buffers = new java.util.HashSet<>();
     private RuntimeEffect effect;
     private Shader platform;
     private final Map<String,Color> colors = new LinkedHashMap<>();
@@ -61,8 +62,11 @@ public class GboardSkiaShader extends Shader implements AutoCloseable {
         checkOpen();
         if (shader == null) throw new NullPointerException("child shader");
         children.put(name,shader);
+        buffers.remove(name);
     }
-    public void setInputBuffer(String name, android.graphics.BitmapShader shader) { setInputShader(name,shader); }
+    public void setInputBuffer(String name, android.graphics.BitmapShader shader) {
+        setInputShader(name,shader); buffers.add(name);
+    }
 
     private void checkOpen() {
         if (closed) throw new IllegalStateException("Shader is closed");
@@ -171,6 +175,10 @@ public class GboardSkiaShader extends Shader implements AutoCloseable {
                 }
                 for (Map.Entry<String,Shader> entry : graph.children.entrySet()) {
                     Shader child=entry.getValue();
+                    if (graph.buffers.contains(entry.getKey())) {
+                        result.setInputBuffer(entry.getKey(),(android.graphics.BitmapShader)child);
+                        continue;
+                    }
                     result.setInputShader(entry.getKey(),child instanceof GboardSkiaShader
                             ? snapshot((GboardSkiaShader)child,visiting) : child);
                 }
@@ -234,7 +242,7 @@ public class GboardSkiaShader extends Shader implements AutoCloseable {
     @Override public void close() {
         if (closed) return;
         closed=true;
-        children.clear(); uniforms.clear(); colors.clear(); platform=null;
+        children.clear(); uniforms.clear(); colors.clear(); buffers.clear(); platform=null;
         if (effect != null) { effect.close(); effect=null; }
     }
 }

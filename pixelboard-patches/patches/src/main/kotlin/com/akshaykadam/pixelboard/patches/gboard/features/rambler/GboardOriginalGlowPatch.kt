@@ -94,7 +94,7 @@ internal val gboardOriginalGlowPatch = bytecodePatch(
         check(drawCount == 4) { "Unexpected original Rambler layer count: $drawCount" }
         // These gates protect precisely the drawable pipeline adapted above.
         var gateCount=0
-        mutableClassDefBy("Lfmo;").methods.forEach { method ->
+        listOf("Lfmo;", "Lfnj;", "Lfnm;").flatMap { mutableClassDefBy(it).methods }.forEach { method ->
             val instructions=method.implementation?.instructions?.toList() ?: return@forEach
             if (instructions.none { (it as? ReferenceInstruction)?.reference?.toString() ==
                         "Landroid/os/Build\$VERSION;->SDK_INT:I" }) return@forEach
@@ -106,7 +106,7 @@ internal val gboardOriginalGlowPatch = bytecodePatch(
                 }
             }
         }
-        check(gateCount > 0) { "Missing original Rambler API gates" }
+        check(gateCount == 10) { "Unexpected original Rambler API gate count: $gateCount" }
     }
 }
 
