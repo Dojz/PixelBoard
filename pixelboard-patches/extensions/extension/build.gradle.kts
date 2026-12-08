@@ -99,8 +99,15 @@ android {
 }
 
 dependencies {
+    implementation("org.jetbrains.skiko:skiko-android:0.157.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+}
+
+repositories {
+    maven("https://redirector.kotlinlang.org/maven/compose-dev") {
+        content { includeGroup("org.jetbrains.skiko") }
+    }
 }
 
 val generateSettingsText = tasks.register("generateSettingsText") {
