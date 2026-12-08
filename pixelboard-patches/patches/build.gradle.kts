@@ -1,4 +1,5 @@
 import java.io.File
+import java.security.MessageDigest
 import javax.inject.Inject
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
@@ -68,7 +69,7 @@ repositories {
         content { includeGroup("org.jetbrains.skiko") }
     }
 }
-val ramblerSkiaNative by configurations.creating {
+val ramblerSkiaNative = configurations.create("ramblerSkiaNative") {
     isTransitive = false
 }
 dependencies {
@@ -82,7 +83,7 @@ val prepareRamblerSkiaNative = tasks.register<Sync>("prepareRamblerSkiaNative") 
     into(layout.buildDirectory.dir("generated/ramblerSkiaNative"))
     doFirst {
         val artifact = ramblerSkiaNative.singleFile
-        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val digest = MessageDigest.getInstance("SHA-256")
             .digest(artifact.readBytes()).joinToString("") { "%02x".format(it) }
         check(digest == "8a756ae72d739832976baf2ff5401d6f139459e7cec3950aaecd3e0e6ebe549c") {
             "Unexpected Skiko ARM64 artifact checksum: $digest"
@@ -320,3 +321,4 @@ tasks {
         dependsOn("generatePatchesList")
     }
 }
+
